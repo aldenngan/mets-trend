@@ -132,11 +132,11 @@
     </div>
       <div id="regime-factors-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 pt-2 mt-2 border-t border-[var(--border)]">
         <div class="rounded-lg border border-[var(--border)] bg-[var(--background)]/60 p-2">
-          <div class="flex items-center justify-between mb-1.5"><span class="text-[11px] font-bold text-[var(--foreground)]">🇺🇸 美股大市狀態（10 因子）</span><span id="reg-us-net-sig" class="text-[10px] font-mono text-[var(--muted-foreground)]"></span></div>
+          <div class="flex items-center justify-between mb-1.5"><span class="text-[11px] font-bold text-[var(--foreground)]">🇺🇸 美股大市狀態（10 因子）<span id="reg-us-verdict" class="ml-1.5"></span></span><span id="reg-us-net-sig" class="text-[10px] font-mono text-[var(--muted-foreground)]"></span></div>
           <div id="reg-us-factors" class="flex flex-wrap gap-1.5 text-[10.5px]"></div>
         </div>
         <div class="rounded-lg border border-[var(--border)] bg-[var(--background)]/60 p-2">
-          <div class="flex items-center justify-between mb-1.5"><span class="text-[11px] font-bold text-[var(--foreground)]">🇭🇰 港股大市狀態（8 因子）</span><span id="reg-hk-net-sig" class="text-[10px] font-mono text-[var(--muted-foreground)]"></span></div>
+          <div class="flex items-center justify-between mb-1.5"><span class="text-[11px] font-bold text-[var(--foreground)]">🇭🇰 港股大市狀態（8 因子）<span id="reg-hk-verdict" class="ml-1.5"></span></span><span id="reg-hk-net-sig" class="text-[10px] font-mono text-[var(--muted-foreground)]"></span></div>
           <div id="reg-hk-factors" class="flex flex-wrap gap-1.5 text-[10.5px]"></div>
         </div>
       </div>
@@ -432,10 +432,10 @@
           <div id="ds-market-counts" class="flex flex-wrap gap-1.5"></div>
         </div>
         <details class="group">
-          <summary class="cursor-pointer select-none text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">ⓘ 點樣計？睇闊度數字</summary>
+          <summary class="cursor-pointer select-none text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">ⓘ 點樣判斷？睇晒大市頁嘅因子</summary>
           <div class="mt-2 space-y-1.5">
             <div id="ds-market-breadth" class="font-mono tabular-nums leading-relaxed"></div>
-            <p class="text-[11px] leading-relaxed text-[var(--muted-foreground)]">美股／港股 Risk-On 各 +1、Risk-Off 各 −1；美股／港股 &gt;50MA 比例 ≥50% 各 +1、&lt;40% 各 −1；本週新買入多過新離場 +1、少過 −1。總分 ≥+3「宜郁手」、≤−3「宜收手」，其餘「觀望」。只係大市氣氛參考，個別股跟返訊號。</p>
+            <p class="text-[11px] leading-relaxed text-[var(--muted-foreground)]">同大市頁一樣：美股 10 個、港股 8 個因子，綠（強）+1、紅（弱）−1、黃 0；淨分 ≥ +3 = Risk-On，≤ −3 = Risk-Off，其餘中性。美港股都 Risk-On「宜郁手」，都 Risk-Off「宜收手」，其他情況「觀望」。撳上面美股／港股標籤可以跳去大市頁。</p>
             <span id="ds-market-date" class="hidden"></span><span id="ds-scope" class="hidden"></span>
           </div>
         </details>
@@ -1078,6 +1078,7 @@
   <script>
     // Supports BOTH external fetch (GitHub Pages) AND optional inline DATA injection
     let SUMMARY = null;
+    let FACTOR_REGIME = null;   // 由大市頁因子計出嘅美股／港股 Risk 狀態
     let LIVE_PORTFOLIO = null;
     let ETF_FLOWS = null;
     const CHART_CACHE = {};
@@ -4528,21 +4529,7 @@
       const hkEl = document.getElementById("reg-hk-badge");
       const hdEl = document.getElementById("reg-headline");
       const banner = document.getElementById("regime-banner");
-      if (usEl) {
-        const s = toneStyle(reg.us_tone);
-        usEl.textContent = reg.us_badge;
-        usEl.style.color = s.fg; usEl.style.background = s.bg; usEl.style.borderColor = s.bd;
-      }
-      if (hkEl) {
-        const s = toneStyle(reg.hk_tone);
-        hkEl.textContent = reg.hk_badge;
-        hkEl.style.color = s.fg; hkEl.style.background = s.bg; hkEl.style.borderColor = s.bd;
-      }
-      if (hdEl) hdEl.textContent = reg.headline;
-      if (banner) {
-        const worst = (reg.us_tone === "off" || reg.hk_tone === "off") ? "off" : (reg.us_tone === "warn" || reg.hk_tone === "warn") ? "warn" : "on";
-        banner.style.borderColor = toneStyle(worst).bd;
-      }
+      applyFactorRegime();   // Risk 狀態一律由大市頁因子決定
         (async () => { const spyBadgeEl = document.getElementById("reg-spy-ma-badge"); const spyDetailEl = document.getElementById("reg-spy-ma-detail"); if (!spyBadgeEl && !spyDetailEl) return; try {
       const v = typeof SUMMARY !== "undefined" && SUMMARY?.meta?.market_date ? "?v=" + encodeURIComponent(SUMMARY.meta.market_date) : ""; const res = await fetch("./data/charts/SPY.json" + v); if (!res.ok) throw new Error("HTTP " + res.status); const data = await res.json(); const allC = (data.preC || []).concat((data.bars || []).map(b => b[4])).filter(x => Number.isFinite(x)); if (allC.length < 51) throw new Error("insufficient bars");
       const sma = (end, p) => { let s = 0; for (let i = end - p; i < end; i++) s += allC[i]; return s / p; }; const n = allC.length, ma10 = sma(n, 10), p10 = sma(n - 1, 10), ma20 = sma(n, 20), p20 = sma(n - 1, 20), ma50 = sma(n, 50), p50 = sma(n - 1, 50); const arr = (c, p) => c > p ? "↑" : c < p ? "↓" : "→"; const a10 = arr(ma10, p10), a20 = arr(ma20, p20), a50 = arr(ma50, p50);
@@ -5274,42 +5261,32 @@
       const sGrade = c.grade_s ?? stocks.filter(s => s.score_grade === "S").length;
       const chip = (label, n, colorVar) => `<span class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] font-mono tabular-nums"><span class="font-sans text-[var(--muted-foreground)]">${label} </span><b style="color:var(${colorVar})">${fmtNum(n, 0)}</b></span>`;
       document.getElementById("ds-market-date").textContent = `數據截至 ${md} 收市 · 全池 ${fmtNum(c.total || stocks.length, 0)} 隻`;
-      document.getElementById("ds-market-counts").innerHTML =
-        chip("本週新買入", buyN, "--success") + chip("本週新離場", exitN, "--error") +
-        chip("持有中", holdN, "--success") + chip("弱勢", bearN, "--muted-foreground");
+      document.getElementById("ds-market-counts").innerHTML = "";
       // 闊度＋風險狀態（嚟自 macro_monitor.json；未載入就明寫）
-      const usRow = mm?.regime_3y?.us?.series?.slice(-1)[0] || null;
-      const hkRow = mm?.regime_3y?.hk?.series?.slice(-1)[0] || null;
-      const reg = mm?.regime || null;
-      const usB = usRow ? usRow[3] : null, usVix = usRow ? usRow[4] : null, usHy = usRow ? usRow[5] : null;
-      const hkB = hkRow ? hkRow[3] : null, hkB200 = hkRow ? hkRow[4] : null, hkAdr = hkRow ? hkRow[5] : null;
-      const bHtml = (usRow || hkRow)
-        ? `美股 &gt;50MA <b>${usB == null ? "--" : fmtNum(usB, 1) + "%"}</b>${usRow ? `（${usRow[0]}）` : ""} · VIX <b>${usVix == null ? "--" : fmtNum(usVix, 1)}</b> · HY OAS <b>${usHy == null ? "--" : fmtNum(usHy, 2) + "%"}</b><br>` +
-          `港股 &gt;50MA <b>${hkB == null ? "--" : fmtNum(hkB, 1) + "%"}</b> · &gt;200MA <b>${hkB200 == null ? "--" : fmtNum(hkB200, 1) + "%"}</b> · ADR <b>${hkAdr == null ? "--" : fmtNum(hkAdr, 2)}</b>${hkRow ? `（${hkRow[0]}）` : ""}`
-        : `闊度數據未載入（macro_monitor.json）`;
-      document.getElementById("ds-market-breadth").innerHTML = bHtml;
-      const tonePill = (label, tone) => { /* 美股／港股 */
-        const col = tone === "on" ? "--success" : tone === "off" ? "--error" : "--warning";
-        const txt = tone === "on" ? "Risk-On" : tone === "off" ? "Risk-Off" : "中性";
-        return `<span class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] font-mono"><span class="font-sans text-[var(--muted-foreground)]">${label} </span><b style="color:var(${col})">${txt}</b></span>`;
-      };
-      document.getElementById("ds-market-regime").innerHTML = reg
-        ? tonePill("🇺🇸 美股", reg.us_tone) + tonePill("🇭🇰 港股", reg.hk_tone)
-        : `<span class="text-[var(--muted-foreground)]">風險狀態未載入（macro_monitor.json）</span>`;
-      // 一句人話結論：透明計分（規則寫喺頁面，唔係黑盒）
-      let pts = 0;
-      if (reg?.us_tone === "on") pts += 1; else if (reg?.us_tone === "off") pts -= 1;
-      if (reg?.hk_tone === "on") pts += 1; else if (reg?.hk_tone === "off") pts -= 1;
-      if (usB != null) pts += usB >= 50 ? 1 : usB < 40 ? -1 : 0;
-      if (hkB != null) pts += hkB >= 50 ? 1 : hkB < 40 ? -1 : 0;
-      if (buyN > exitN) pts += 1; else if (buyN < exitN) pts -= 1;
-      const verdict = pts >= 3
-        ? { t: "🟢 宜郁手：大市配合，可以跟訊號買。", col: "--success" }
-        : pts <= -3
-          ? { t: "🔴 宜收手：大市偏弱，嚴守止蝕，唔好加倉。", col: "--error" }
-          : { t: "🟡 觀望：訊號參差，少郁手，持倉守住止蝕。", col: "--warning" };
+      // 全部參考大市頁因子（FACTOR_REGIME）
+      const F = FACTOR_REGIME;
+      const txt = t => t === "on" ? "Risk-On" : t === "off" ? "Risk-Off" : "中性";
+      const colOf = t => t === "on" ? "--success" : t === "off" ? "--error" : "--warning";
+      const pill = (label, v) => v
+        ? `<button type="button" data-goto-market class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] font-mono cursor-pointer hover:border-[var(--primary)]"><span class="font-sans text-[var(--muted-foreground)]">${label} </span><b style="color:var(${colOf(v.tone)})">${txt(v.tone)}</b> <span class="text-[11px] text-[var(--muted-foreground)]">${v.on}強 ${v.off}弱</span></button>`
+        : `<span class="px-2 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">${label} 計算中…</span>`;
+      document.getElementById("ds-market-regime").innerHTML = pill("🇺🇸 美股", F?.us) + pill("🇭🇰 港股", F?.hk);
+      const facList = (label, v) => v ? `<div class="space-y-1"><div class="font-bold font-sans">${label}：<span style="color:var(${colOf(v.tone)})">${txt(v.tone)}</span> <span class="font-normal text-[var(--muted-foreground)]">（${v.n} 因子 · ${v.on} 強 ${v.off} 弱 · 淨分 ${v.net >= 0 ? "+" : ""}${v.net}）</span></div><div class="flex flex-wrap gap-1">${v.factors.map(f =>
+          `<span class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]"><span class="font-sans">${escHtml(f.name)}</span> <b style="color:var(${colOf(f.tone)})">${escHtml(String(f.value))}</b></span>`).join("")}</div></div>` : "";
+      document.getElementById("ds-market-breadth").innerHTML = F
+        ? `<div class="grid grid-cols-1 lg:grid-cols-2 gap-3">${facList("🇺🇸 美股", F.us)}${facList("🇭🇰 港股", F.hk)}</div>`
+        : `<span class="text-[var(--muted-foreground)]">計算緊大市因子…</span>`;
+      el.querySelectorAll("[data-goto-market]").forEach(b => b.addEventListener("click", () => setActivePage("market")));
+      const us = F?.us?.tone, hk = F?.hk?.tone;
+      const verdict = !F ? { t: "⏳ 計算緊大市因子…", col: "--muted-foreground" }
+        : us === "on" && hk === "on" ? { t: "🟢 宜郁手：美港股都係 Risk-On，可以跟訊號買。", col: "--success" }
+        : us === "off" && hk === "off" ? { t: "🔴 宜收手：美港股都係 Risk-Off，嚴守止蝕，唔好加倉。", col: "--error" }
+        : (us === "off" || hk === "off") && !(us === "on" || hk === "on") ? { t: `🟡 偏弱觀望：${us === "off" ? "美股" : "港股"} Risk-Off，少郁手，持倉守住止蝕。`, col: "--warning" }
+        : (us === "on" || hk === "on") && !(us === "off" || hk === "off") ? { t: `🟡 偏強觀望：${us === "on" ? "美股" : "港股"} Risk-On，可以揀強勢股細注跟。`, col: "--warning" }
+        : (us === "on" || hk === "on") ? { t: "🟡 觀望：美港股方向相反，跟返個別市場訊號。", col: "--warning" }
+        : { t: "🟡 觀望：美港股都係中性，少郁手，持倉守住止蝕。", col: "--warning" };
       document.getElementById("ds-market-verdict").innerHTML =
-        `<span style="color:var(${verdict.col})">${escHtml(verdict.t)}</span> <span class="font-mono text-xs font-normal text-[var(--muted-foreground)]">大市分 ${pts >= 0 ? "+" : ""}${pts}</span>`;
+        `<span style="color:var(${verdict.col})">${escHtml(verdict.t)}</span>`;
     }
 
     // ==================== 我的組合（Feature 1：自選＋持有 · localStorage） ====================
@@ -5870,6 +5847,39 @@
       ];
       renderPills(usBox, usFactors);
       renderPills(hkBox, hkFactors);
+      const verdictOf = fs => { const on = fs.filter(f => f.tone === "on").length, off = fs.filter(f => f.tone === "off").length, net = on - off;
+        return { on, off, n: fs.length, net, tone: net >= 3 ? "on" : net <= -3 ? "off" : "warn", factors: fs }; };
+      FACTOR_REGIME = { us: verdictOf(usFactors), hk: verdictOf(hkFactors) };
+      applyFactorRegime();
+    }
+    // 將因子判斷寫落頂部標籤、大市頁標題／評語，再刷新今日頁
+    function applyFactorRegime() {
+      const F = FACTOR_REGIME;
+      const toneStyle = t => t === "on" ? { fg: "var(--success)", bg: "rgba(22,163,74,0.10)", bd: "rgba(22,163,74,0.38)" }
+        : t === "off" ? { fg: "var(--error)", bg: "rgba(220,38,38,0.10)", bd: "rgba(220,38,38,0.38)" }
+        : { fg: "var(--warning)", bg: "rgba(217,119,6,0.10)", bd: "rgba(217,119,6,0.38)" };
+      const txt = t => t === "on" ? "Risk-On" : t === "off" ? "Risk-Off" : "中性";
+      const ico = t => t === "on" ? "🟢" : t === "off" ? "🔴" : "🟡";
+      const badge = (id, label, v) => { const el = document.getElementById(id); if (!el) return;
+        if (!v) { el.textContent = `⏳ ${label} 計算中`; return; }
+        const st = toneStyle(v.tone); el.textContent = `${ico(v.tone)} ${label} ${txt(v.tone)} · ${v.on}強 ${v.off}弱`;
+        el.style.color = st.fg; el.style.background = st.bg; el.style.borderColor = st.bd; };
+      badge("reg-us-badge", "美股", F?.us); badge("reg-hk-badge", "港股", F?.hk);
+      const head = (id, v) => { const el = document.getElementById(id); if (!el || !v) return;
+        el.innerHTML = `<b style="color:${toneStyle(v.tone).fg}">${ico(v.tone)} ${txt(v.tone)}</b> <span class="font-mono font-normal text-[var(--muted-foreground)]">淨分 ${v.net >= 0 ? "+" : ""}${v.net}</span>`; };
+      head("reg-us-verdict", F?.us); head("reg-hk-verdict", F?.hk);
+      const hd = document.getElementById("reg-headline");
+      if (hd) {
+        if (!F) hd.textContent = "計算緊大市因子…";
+        else {
+          const line = (mkt, v) => { const w = v.factors.filter(f => f.tone === "off").map(f => f.name), g = v.factors.filter(f => f.tone === "on").map(f => f.name);
+            return `${ico(v.tone)} ${mkt} ${txt(v.tone)}：${v.n} 個因子 ${v.on} 強（${g.join("、") || "冇"}）、${v.off} 弱（${w.join("、") || "冇"}），淨分 ${v.net >= 0 ? "+" : ""}${v.net}。`; };
+          hd.textContent = `${line("美股", F.us)}　${line("港股", F.hk)}　規則：強 +1、弱 −1，淨分 ≥ +3 = Risk-On，≤ −3 = Risk-Off，其餘中性。`;
+        }
+      }
+      const banner = document.getElementById("regime-banner");
+      if (banner && F) { const worst = (F.us.tone === "off" || F.hk.tone === "off") ? "off" : (F.us.tone === "on" && F.hk.tone === "on") ? "on" : "warn"; banner.style.borderColor = toneStyle(worst).bd; }
+      if (SUMMARY && SUMMARY.stocks) renderMarketOverview();
     }
     async function fetchChartReturns(sym) { try { const v = typeof SUMMARY !== "undefined" && SUMMARY?.meta?.market_date ? "?v=" + encodeURIComponent(SUMMARY.meta.market_date) : ""; const res = await fetch("./data/charts/" + encodeURIComponent(sym) + ".json" + v); if (!res.ok) return [null, null, null]; const data = await res.json(); const allC = (data.preC || []).concat((data.bars || []).map(b => b[4])).filter(x => Number.isFinite(x)); const n = allC.length; if (n < 2) return [null, null, null]; const c0 = allC[n - 1]; const calc = d => (n > d && allC[n - 1 - d] !== 0) ? ((c0 - allC[n - 1 - d]) / allC[n - 1 - d]) * 100 : null; return [calc(10), calc(21), calc(63)]; } catch (_) { return [null, null, null]; } }
     async function renderSectorMomentum() {

@@ -11138,16 +11138,6 @@
   "mcap_b": 3.82
  },
  {
-  "symbol": "0486.HK",
-  "name": "United Company RUSAL international PJSC",
-  "sector": "原物料",
-  "mkt": "HK",
-  "indices": [
-   "HSCI"
-  ],
-  "mcap_b": 3.81
- },
- {
   "symbol": "FFIN",
   "name": "First Financial Bankshares Inc",
   "sector": "金融",
@@ -11216,6 +11206,16 @@
    "RUT"
   ],
   "mcap_b": 3.77
+ },
+ {
+  "symbol": "0486.HK",
+  "name": "United Company RUSAL international PJSC",
+  "sector": "原物料",
+  "mkt": "HK",
+  "indices": [
+   "HSCI"
+  ],
+  "mcap_b": 3.76
  },
  {
   "symbol": "1797.HK",

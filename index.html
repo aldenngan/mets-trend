@@ -638,7 +638,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--muted-foreground)]">
               <label class="inline-flex items-center gap-1 cursor-pointer"><input id="ov-v15ch" type="checkbox" checked class="accent-[var(--primary)]" /><span>止蝕通道</span></label>
-              <label class="hidden"><input id="ov-v15res" type="checkbox" class="accent-[#eab308]" /><span style="color:#d97706" class="font-semibold">抄底/共振清倉</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input id="ov-v15res" type="checkbox" checked class="accent-[#eab308]" /><span style="color:#d97706" class="font-semibold">抄底/共振清倉</span></label>
               <label class="inline-flex items-center gap-1 cursor-pointer"><input id="ov-ma10"  type="checkbox" class="accent-[#d97706]" /><span style="color:#d97706" class="font-semibold">10MA</span></label>
               <label class="inline-flex items-center gap-1 cursor-pointer"><input id="ov-ma20"  type="checkbox" class="accent-[#ea580c]" /><span style="color:#ea580c" class="font-semibold">20MA</span></label>
               <label class="inline-flex items-center gap-1 cursor-pointer"><input id="ov-ma50"  type="checkbox" checked class="accent-[#0284c7]" /><span style="color:#0284c7" class="font-semibold">50MA</span></label>
@@ -1099,7 +1099,7 @@
     let dragStartX = 0;
     let dragStartEnd = 0;
 
-    const overlays = { v15ch: true, v15res: false, ma10: false, ma20: false, ma50: true, ma100: false, ma200: true, sig: true, vol: true, res: false };
+    const overlays = { v15ch: true, v15res: true, ma10: false, ma20: false, ma50: true, ma100: false, ma200: true, sig: true, vol: true, res: false };
     let chartTF = "D";
 
     function updateResToggleBtn() {

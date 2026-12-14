@@ -1897,12 +1897,12 @@
         <span><strong style="color:#2563eb">▉ 藍K</strong> SELL/背離</span>
         <span><strong style="color:#db2777">▉ 紫K</strong> 順勢空</span>
         <span><strong style="color:#16a34a">▼共振清倉</strong></span>
-        <span><strong style="color:#c026d3">RP!</strong> 超買預警</span>
+        <span><strong style="color:#c026d3">超買</strong> 超買預警</span>
       `;
       document.getElementById("chart-legend").innerHTML = engine === "res" ? `
         ${resLegend}
         <span>━━ <strong style="color:#ea580c">20MA</strong></span>
-        <span>━━ <strong style="color:#0284c7">60MA</strong></span>
+        <span>━━ <strong style="color:#0284c7">50MA</strong></span>
         <span>━━ <strong style="color:#ff8800">120MA</strong></span>
         <span>╌╌ <strong style="color:var(--muted-foreground)">200MA</strong></span>
       ` : engine === "v15" ? `
@@ -1910,10 +1910,11 @@
         <span>▲ <strong style="color:var(--warning)">待確認</strong> 週中預告</span>
         <span>▼ <strong style="color:#ea580c">派貨</strong> 異常放量轉弱</span>
         <span>▼ <strong style="color:var(--error)">EXIT</strong> 主動護盾離場</span>
+        ${overlays.v15res && !overlays.res ? '<span>▲ <strong style="color:#d97706">抄底</strong> 超賣反轉</span><span><strong style="color:#16a34a">▼共振清倉</strong></span><span><strong style="color:#c026d3">超買</strong> 超買預警</span>' : ''}
         ${overlays.res ? resLegend : ''}
         <span>━━ <strong style="color:#d97706">10MA</strong></span>
         <span>━━ <strong style="color:#ea580c">20MA</strong></span>
-        <span>━━ <strong style="color:#0284c7">60MA</strong></span>
+        <span>━━ <strong style="color:#0284c7">50MA</strong></span>
         <span>━━ <strong style="color:#9333ea">100MA</strong></span>
         ${overlays.ma120 ? '<span>━━ <strong style="color:#ff8800">120MA</strong></span>' : ''}
         <span>╌╌ <strong style="color:var(--muted-foreground)">200MA</strong></span>
@@ -1926,7 +1927,7 @@
         ${overlays.res ? resLegend : ''}
         <span>━━ <strong style="color:#d97706">10MA</strong></span>
         <span>━━ <strong style="color:#ea580c">20MA</strong></span>
-        <span>━━ <strong style="color:#0284c7">60MA</strong></span>
+        <span>━━ <strong style="color:#0284c7">50MA</strong></span>
         <span>━━ <strong style="color:#9333ea">100MA</strong></span>
         <span>╌╌ <strong style="color:var(--muted-foreground)">200MA</strong></span>
       `;
@@ -2313,14 +2314,14 @@
         if (count <= 320 && chart.resRpIdx) {
           ctx.save();
           ctx.fillStyle = "#c026d3";
-          ctx.font = "bold 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.font = 'bold 10px -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif';
           ctx.textAlign = "center";
           ctx.textBaseline = "bottom";
           for (const idx of chart.resRpIdx) {
             if (idx < start || idx >= end) continue;
             const px = xOf(idx);
             const py = Math.max(pad.top + 12, yOf(bars[idx][2]) - 3);
-            ctx.fillText("RP!", px, py);
+            ctx.fillText("超買", px, py);
           }
           ctx.restore();
         }

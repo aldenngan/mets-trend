@@ -1,0 +1,71 @@
+name: Sync data from TrendShield source
+
+# 每 2 小時由 alvinccngan/mets-trend 同步 data/ 過嚟，有變先 commit 同重新部署。
+# 只同步數據，唔會掂你自己改過嘅 index.html / methodology.html。
+on:
+  schedule:
+    - cron: '7 */2 * * *'   # 每 2 小時（UTC 第 7 分鐘）
+  workflow_dispatch:         # 可以喺 Actions 頁手動撳 Run workflow
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - name: Checkout my repo
+        uses: actions/checkout@v4
+
+      - name: Fetch source data
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse \
+            https://github.com/alvinccngan/mets-trend.git /tmp/src
+          cd /tmp/src && git sparse-checkout set data
+
+      - name: Copy data (only if source looks healthy)
+        run: |
+          test -s /tmp/src/data/summary.json || { echo "source summary.json missing, skip"; exit 0; }
+          rsync -a --delete /tmp/src/data/ ./data/
+
+      - name: Commit if changed
+        id: commit
+        run: |
+          git config user.name  "TrendShield Sync Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A data
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No data change."
+          else
+            git commit -m "data: sync from source $(date -u '+%Y-%m-%d %H:%M UTC')"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # 用 GITHUB_TOKEN push 唔會觸發另一個 workflow，所以喺度直接部署
+  deploy:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: '.'
+      - id: deployment
+        uses: actions/deploy-pages@v4
